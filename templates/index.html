@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG CHATBOT</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        :root {
+            --bg-body: #f8f9fa;
+            --bg-sidebar: #1a1d21;
+            --bg-card: #ffffff;
+            --text-main: #212529;
+            --text-muted: #6c757d;
+            --ai-bubble: #f1f3f5;
+            --user-bubble: #0d6efd;
+            --border-color: #dee2e6;
+            --input-bg: #ffffff;
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #0b0e11;
+            --bg-sidebar: #000000;
+            --bg-card: #161b22;
+            --text-main: #e6edf3;
+            --text-muted: #8b949e;
+            --ai-bubble: #21262d;
+            --user-bubble: #6f42c1;
+            --border-color: #30363d;
+            --input-bg: #0d1117;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+
+        .sidebar {
+            background: #ffffff;
+            border-right: 1px solid #dee2e6;
+            height: 100vh;
+            position: sticky;
+            top: 0;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid #f8f9fa;
+        }
+
+        /* Chat Interface */
+        .chat-container {
+            height: calc(100vh - 160px);
+            overflow-y: auto;
+            padding: 25px;
+            scroll-behavior: smooth;
+        }
+
+        .card {
+            border: none;
+            border-radius: 12px;
+        }
+
+        /* Message Bubbles */
+        .msg-bubble {
+            max-width: 60%;
+            padding: 12px 16px;
+            border-radius: 15px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            display: block;
+            /* important change */
+        }
+
+        .user-msg {
+            background: #0d6efd;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .ai-msg {
+            background: white;
+            color: #1a1d20;
+            border-bottom-left-radius: 4px;
+            border: 1px solid #e9ecef;
+        }
+
+        /* Input Area */
+        .input-area {
+            background: white;
+            padding: 20px;
+            border-top: 1px solid #dee2e6;
+        }
+
+        .form-control:focus {
+            box-shadow: none;
+            border-color: #0d6efd;
+        }
+
+        #syncBtn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(0, 123, 255, 0.25);
+        }
+
+        /* Reset Button Hover */
+        #resetBtn:hover {
+            background-color: #dc3545;
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        /* Click Feedback */
+        #syncBtn:active,
+        #resetBtn:active {
+            transform: scale(0.97);
+        }
+
+        /* Smooth transitions */
+        #syncBtn,
+        #resetBtn {
+            transition: all 0.2s ease-in-out;
+        }
+
+        /* Loader */
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #adb5bd;
+            border-radius: 50%;
+            display: inline-block;
+            animation: blink 1.4s infinite both;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes blink {
+            0% {
+                opacity: 0.1;
+            }
+
+            20% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0.1;
+            }
+        }
+
+        .mic-active {
+            color: #dc3545 !important;
+            animation: pulse-red 1.5s infinite;
+            display: inline-block;
+        }
+
+        @keyframes pulse-red {
+            0% {
+                transform: scale(1);
+                text-shadow: 0 0 0 rgba(220, 53, 69, 0.7);
+            }
+
+            70% {
+                transform: scale(1.2);
+                text-shadow: 0 0 10px rgba(220, 53, 69, 0);
+            }
+
+            100% {
+                transform: scale(1);
+                text-shadow: 0 0 0 rgba(220, 53, 69, 0);
+            }
+        }
+
+        .alert-success {
+            background-color: rgba(25, 135, 84, 0.1);
+            border-color: #198754;
+            color: var(--text-main);
+        }
+
+        .alert-warning {
+            background-color: rgba(255, 193, 7, 0.1);
+            border-color: #ffc107;
+            color: var(--text-main);
+        }
+
+        /* ===== AVATAR STYLES ===== */
+        .avatar {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            object-fit: cover;
+            /* important for images */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        /* AI Avatar */
+        .ai-avatar {
+            background: #bcbec0;
+            border: 1px solid #dee2e6;
+        }s
+
+        /* User Avatar */
+        .user-avatar {
+            background: #c1d8ee;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container-fluid">
+        <div class="row">
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="sidebar-header d-flex align-items-center">
+                    <i class="bi bi-cpu-fill text-primary fs-3 me-2"></i>
+                    <h5 class="mb-0 fw-bold">RAG BASE CHATBOT</h5>
+                </div>
+                <div class="px-3 mb-4">
+                    <div class="form-check form-switch p-0 d-flex align-items-center justify-content-between">
+                        <label class="form-check-label small fw-bold text-muted" for="themeToggle">
+                            <i class="bi bi-moon-stars-fill me-2"></i>Dark Mode
+                        </label>
+                        <input class="form-check-input ms-0" type="checkbox" id="themeToggle" onclick="toggleTheme()">
+                    </div>
+                </div>
+                <div class="p-3">
+                    <label class="form-label fw-semibold mt-3"><i class="bi bi-database-fill-gear me-2"></i>Knowledge
+                        Base</label>
+                    <select id="sourceType" class="form-select form-select-sm mb-3">
+                        <option value="PDF">PDF Documents</option>
+                        <option value="Website">Website URL</option>
+                    </select>
+
+                    <div id="pdfInput">
+                        <input type="file" id="fileField" class="form-control form-control-sm mb-3">
+                    </div>
+                    <div id="urlInput" class="d-none">
+                        <input type="text" id="urlField" class="form-control form-control-sm mb-3"
+                            placeholder="https://docs.ai.com">
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-primary btn-sm w-100 fw-semibold" onclick="processData()" id="syncBtn">
+                            <i class="bi-lightning-charge-fill me-1"></i> <span>Sync data</span>
+                        </button>
+                        <button onclick="resetKB()"
+                            class="btn btn-outline-danger btn-sm fw-semibold d-flex align-items-center justify-content-center gap-2"
+                            id="resetBtn">
+                            <i class="bi bi-trash-fill"></i>
+                            <span>Reset Knowledge Base</span>
+                        </button>
+                    </div>
+
+                    <div id="status" class="mt-4 border-top pt-3">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="small fw-bold text-muted text-uppercase">ENGINE STATUS</span>
+                            <div id="status-badge" class="badge rounded-pill bg-secondary shadow-sm">
+                                <span id="status-text">Checking...</span>
+                            </div>
+                        </div>
+                        <div id="status-msg" class="alert alert-secondary py-2 px-3 small" style="font-size: 0.75rem;">
+                            <i class="bi bi-info-circle me-1"></i> Waiting for context...
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-0">
+                <div
+                    class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center p-3 mb-3 border-bottom bg-white shadow-sm">
+                    <h1 class="h5 mb-0 fw-semibold text-secondary">Intelligent Assistant</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.location.reload()">
+                            <i class="bi bi-trash3 me-1"></i> Clear Chat
+                        </button>
+                    </div>
+                </div>
+
+                <div id="chat-window" class="chat-container">
+                    <div class="msg-bubble ai-msg">
+                        <strong><i class="bi bi-robot me-2"></i>Assistant:</strong><br>
+                        Welcome to RAG CHATBOT. Please upload a PDF or enter a URL in the sidebar to begin our session.
+                    </div>
+                </div>
+
+                <div id="typing-indicator" class="px-4 d-none">
+                    <div class="msg-bubble ai-msg" style="width: fit-content;">
+                        <span class="typing-dot"></span>
+                        <span class="typing-dot"></span>
+                        <span class="typing-dot"></span>
+                    </div>
+                </div>
+
+                <div class="input-area shadow-sm">
+                    <div class="container-fluid">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0">
+                                <i class="bi bi-chat-left-dots text-muted"></i>
+                            </span>
+                            <input type="text" id="userInput" class="form-control border-start-0 py-2"
+                                placeholder="Hello, how can I help you">
+
+                            <button class="btn btn-outline-secondary border-0" type="button" id="voiceBtn"
+                                onclick="startVoice()">
+                                <i class="bi bi-mic-fill" id="micIcon"></i>
+                            </button>
+
+                            <button class="btn btn-primary px-4" id="sendBtn" onclick="sendMessage()">
+                                <i class="bi bi-send-fill"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Toggle Inputs
+        document.getElementById('sourceType').onchange = (e) => {
+            const isPdf = e.target.value === 'PDF';
+            document.getElementById('pdfInput').classList.toggle('d-none', !isPdf);
+            document.getElementById('urlInput').classList.toggle('d-none', isPdf);
+        };
+
+        // Enter Key Support
+        document.getElementById('userInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+        function toggleTheme() {
+            const isDark = document.getElementById('themeToggle').checked;
+            document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        }
+
+        // Check for saved user preference on page load
+        window.onload = () => {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            if (savedTheme === 'dark') {
+                document.getElementById('themeToggle').checked = true;
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        };
+        const scrollToBottom = () => {
+            const chatWindow = document.getElementById('chat-window');
+            chatWindow.scrollTo({ top: chatWindow.scrollHeight, behavior: 'smooth' });
+        };
+        async function processData() {
+            const status = document.getElementById('status');
+            const btn = event.target.closest('button');
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Indexing...`;
+            status.innerHTML = `<div class="alert alert-warning py-2 small">Processing chunks...</div>`;
+
+            const formData = new FormData();
+            const type = document.getElementById('sourceType').value;
+            formData.append('source_type', type);
+
+            if (type === 'PDF') formData.append('file', document.getElementById('fileField').files[0]);
+            else formData.append('url', document.getElementById('urlField').value);
+
+            try {
+                const res = await fetch('/ingest', { method: 'POST', body: formData });
+                const data = await res.json();
+                status.innerHTML = `<div class="alert alert-success py-2 small"><i class="bi bi-check-all me-1"></i>Indexed ${data.chunks} segments</div>`;
+            } catch (err) {
+                status.innerHTML = `<div class="alert alert-danger py-2 small">Error: System failure</div>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="bi bi-lightning-charge-fill me-1"></i> Sync Data`;
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const chatWindow = document.getElementById('chat-window');
+            const indicator = document.getElementById('typing-indicator');
+            const msg = input.value.trim();
+
+            if (!msg) return;
+
+            // Add User Message
+            chatWindow.innerHTML += `
+            <div class="d-flex justify-content-end align-items-end mb-3">
+    
+                <div class="msg-bubble user-msg me-2">
+                    <strong>You:</strong><br>${msg}
+                </div>
+
+                <div class="avatar user-avatar">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+
+            </div>`;
+
+            input.value = "";
+            indicator.classList.remove('d-none');
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+
+            try {
+                const res = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: msg })
+                });
+                const data = await res.json();
+
+                indicator.classList.add('d-none');
+                chatWindow.innerHTML += `
+                <div class="d-flex justify-content-start align-items-end mb-3">
+                    
+                    <div class="avatar ai-avatar me-2">
+                        <i class="bi bi-robot"></i>
+                    </div>
+
+                    <div class="msg-bubble ai-msg">
+                        <strong>Assistant:</strong><br>${data.reply}
+                    </div>
+
+                </div>`;
+            } catch (err) {
+                indicator.classList.add('d-none');
+                chatWindow.innerHTML += `<div class="msg-bubble ai-msg text-danger">Connection lost to RAG Engine.</div>`;
+            }
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+    </script>
+    <script>
+        function startVoice() {
+            const micIcon = document.getElementById('micIcon');
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+            if (!SpeechRecognition) {
+                alert("Your browser does not support Voice Recognition. Try Chrome.");
+                return;
+            }
+
+            const recognition = new SpeechRecognition();
+
+            recognition.onstart = function () {
+                micIcon.classList.add('mic-active');
+                console.log("Voice recognition started...");
+            };
+
+            recognition.onresult = function (event) {
+                // Updated to event.results[0][0] to match your logic
+                const transcript = event.results[0][0].transcript;
+                document.getElementById('userInput').value = transcript;
+            };
+
+            recognition.onend = function () {
+                micIcon.classList.remove('mic-active');
+                console.log("Voice recognition ended.");
+            };
+
+            recognition.onerror = function () {
+                micIcon.classList.remove('mic-active');
+            };
+
+            recognition.start();
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        async function updateStatus() {
+            const badge = document.getElementById('status-badge');
+            const text = document.getElementById('status-text');
+            const msg = document.getElementById('status-msg');
+
+            try {
+                const res = await fetch('/status');
+
+                if (!res.ok) {
+                    throw new Error("Server error");
+                }
+
+                const data = await res.json();
+
+                switch (data.status) {
+                    case "READY":
+                        badge.className = "badge rounded-pill bg-success";
+                        text.innerText = "ONLINE";
+                        msg.innerHTML = `<i class="bi bi-database-check me-1"></i> Knowledge Base Active (${data.document_count} docs)`;
+                        msg.classList.remove('alert-warning', 'alert-danger');
+                        msg.classList.add('alert-success');
+                        break;
+
+                    case "EMPTY":
+                        badge.className = "badge rounded-pill bg-warning text-dark";
+                        text.innerText = "EMPTY";
+                        msg.innerHTML = `<i class="bi bi-exclamation-triangle me-1"></i> No Context Loaded`;
+                        msg.classList.remove('alert-success', 'alert-danger');
+                        msg.classList.add('alert-warning');
+                        break;
+
+                    case "ERROR":
+                        badge.className = "badge rounded-pill bg-danger";
+                        text.innerText = "ERROR";
+                        msg.innerHTML = `<i class="bi bi-bug me-1"></i> Server Error`;
+                        msg.classList.remove('alert-success', 'alert-warning');
+                        msg.classList.add('alert-danger');
+                        break;
+
+                    default:
+                        throw new Error("Unknown status");
+                }
+
+            } catch (err) {
+                // ONLY triggers when server is unreachable
+                badge.className = "badge rounded-pill bg-danger";
+                text.innerText = "OFFLINE";
+                msg.innerHTML = `<i class="bi bi-wifi-off me-1"></i> Server Disconnected`;
+                msg.classList.remove('alert-success', 'alert-warning');
+                msg.classList.add('alert-danger');
+            }
+        }
+        async function resetKB() {
+            if (!confirm("Are you sure you want to clear the knowledge base?")) {
+                return;
+            }
+
+            try {
+                const res = await fetch('/reset', { method: 'POST' });
+                const data = await res.json();
+
+                alert(data.status);
+
+                // Refresh UI state
+                updateStatus();
+
+                // Optional: clear chat window
+                document.getElementById('chat-window').innerHTML = "";
+
+            } catch (err) {
+                alert("Error resetting system");
+            }
+        }
+
+
+        // Theme Toggle Function (For your switch)
+        function toggleTheme() {
+            const isDark = document.getElementById('themeToggle').checked;
+            document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        }
+
+        // On Page Load
+        window.onload = () => {
+            // Load saved theme
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                const toggle = document.getElementById('themeToggle');
+                if (toggle) toggle.checked = true;
+            }
+
+            // Start status polling
+            setInterval(updateStatus, 3000);
+            updateStatus();
+        };
+    </script>
+</body>
+
+</html>
